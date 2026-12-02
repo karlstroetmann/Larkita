@@ -256,20 +256,20 @@ class TestClarifications(LarkitaTestCase):
         g = 'stmt: "if" NUMBER "then" IDENTIFIER;'
         tokens = list(self.make(g).lex('if 1\nthen x'))
         self.assertEqual([(t.type, t.value) for t in tokens],
-                         [('IF', 'if'), ('NUMBER', '1'), ('THEN', 'then'), ('IDENTIFIER', 'x')])
+                         [('"if"', 'if'), ('NUMBER', '1'), ('"then"', 'then'), ('IDENTIFIER', 'x')])
         self.assertEqual((tokens[2].line, tokens[2].column), (2, 1))
 
     def test_literals_are_named_as_they_are_written(self):
-        # A literal without an obvious name, like "==", is named as it is written, i.e. with its quotes
+        # Every literal, like "==" or "=", is named as it is written, i.e. with its quotes
         g = 'cmp: NUMBER ("==" | "=" | "<=") NUMBER;'
         parser = self.make(g)
         self.assertEqual([(t.type, t.value) for t in parser.lex('1 == 2 <= 3 = 4')],
                          [('NUMBER', '1'), ('"=="', '=='), ('NUMBER', '2'), ('"<="', '<='),
-                          ('NUMBER', '3'), ('EQUAL', '='), ('NUMBER', '4')])
+                          ('NUMBER', '3'), ('"="', '='), ('NUMBER', '4')])
         self.assertEqual(parser.parse('1 <= 2'), ('<=', ('NUMBER', '1'), ('NUMBER', '2')))
         with self.assertRaises(UnexpectedToken) as cm:
             parser.parse('1 2')
-        self.assertEqual(cm.exception.expected, {'"=="', 'EQUAL', '"<="'})
+        self.assertEqual(cm.exception.expected, {'"=="', '"="', '"<="'})
         self.assertIn('"=="', str(cm.exception))
 
     def test_long_lists(self):
@@ -392,8 +392,8 @@ class TestPrecedence(LarkitaTestCase):
         with self.assertRaises(UnexpectedToken) as cm:
             parser.parse('1 < 2 = 3')
         self.assertEqual((cm.exception.token, cm.exception.column), ('=', 7))
-        self.assertNotIn('EQUAL', cm.exception.expected)
-        self.assertIn('PLUS', cm.exception.expected)
+        self.assertNotIn('"="', cm.exception.expected)
+        self.assertIn('"+"', cm.exception.expected)
 
     def test_conflicts_resolved_by_precedence(self):
         parser = self.make_quietly(self.EXPR)
@@ -742,10 +742,10 @@ class TestOtherScanners(LarkitaTestCase):
         PLUS: "++";
         '''
         parser = self.make(g)
-        self.assertEqual(parser.literals['while'], 'WHILE')
-        self.assertEqual(parser.literals[';'], 'SEMICOLON')
+        self.assertEqual(parser.literals['while'], '"while"')
+        self.assertEqual(parser.literals[';'], '";"')
         self.assertEqual(parser.literals[':='], '":="')
-        # the name PLUS is taken, so "+" is named as it is written
+        # the terminal PLUS has nothing to do with the literal "+"
         self.assertEqual(parser.literals['+'], '"+"')
         # literals that become children are included, named terminals are not
         self.assertEqual(sorted(parser.literals), ['+', '-', ':=', ';', 'do', 'while'])

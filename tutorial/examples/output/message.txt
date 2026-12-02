@@ -1,6 +1,6 @@
-Unexpected token Token('SEMICOLON', ';') at line 3, column 14.
+Unexpected token Token('";"', ';') at line 3, column 14.
 Expected one of: 
-	* IDENTIFIER
 	* "("
+	* IDENTIFIER
 	* NUMBER
-Previous tokens: [Token('PLUS', '+')]
+Previous tokens: [Token('"+"', '+')]

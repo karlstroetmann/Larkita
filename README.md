@@ -330,17 +330,17 @@ token has the type `$END`).  All exceptions derive from `LarkitaError`.
 
 `parser.lex(text)` runs only the scanner and returns an iterator over the tokens.
 Every token `t` provides `t.type`, `t.value`, `t.line`, and `t.column`; ignored
-tokens are skipped.  The type of a token is the name of its terminal.  Larkita
-invents names for the terminals that are given as literals, e.g. `STAR` for
-`"*"` and `WHILE` for `"while"`.  A literal without an obvious name, e.g. `":="`,
-is itself the name of its terminal, including the quotes.
+tokens are skipped.  The type of a token is the name of its terminal.  The
+terminal of a literal is named as the literal is written, including the quotes,
+e.g. `"*"` or `"while"`, unless the grammar defines a terminal with this
+literal as its pattern, e.g. `STAR: "*";`.
 
 `parser.parse_tokens(tokens)` parses tokens that come from another scanner and
 returns the abstract syntax tree (see below).  It raises `UnexpectedToken` like
 `parse`.
 
 `parser.literals` maps every string literal of the grammar to the name of its
-terminal, e.g. `{"while": "WHILE", ":=": '":="'}`.
+terminal, e.g. `{"while": '"while"', ":=": '":="'}`.
 
 After construction, `parser.conflicts`, `parser.rules`, `parser.terminals`,
 `parser.parse_table` and `parser.out_file` describe the generated parser

@@ -108,29 +108,21 @@ class PatternRE(Pattern):
 
 
 class TerminalDef:
-    """A definition of a terminal.  ``from_literal`` is true for the anonymous terminals
-    that are created for the literals (strings or regular expressions) used in rules."""
+    """A definition of a terminal.  The terminal of a string literal used in a rule is named as
+    the literal is written, e.g. ``"while"``."""
 
     name: str
     pattern: Pattern
     priority: int
-    from_literal: bool
 
     def __init__(self, name: str, pattern: Pattern, priority: int = TOKEN_DEFAULT_PRIORITY) -> None:
         assert isinstance(pattern, Pattern), pattern
         self.name = name
         self.pattern = pattern
         self.priority = priority
-        self.from_literal = False
 
     def __repr__(self):
         return '%s(%r, %r)' % (type(self).__name__, self.name, self.pattern)
-
-    def user_repr(self) -> str:
-        if self.from_literal:
-            return self.pattern.raw or self.name
-        else:
-            return self.name
 
 _T = TypeVar('_T', bound="Token")
 
@@ -457,8 +449,6 @@ def _check_regex_collisions(terminal_to_regexp: Dict[TerminalDef, str], comparat
 
 
 class AbstractBasicLexer(Lexer):
-    terminals_by_name: Dict[str, TerminalDef]
-
     @abstractmethod
     def __init__(self, conf: 'LexerConf', comparator=None) -> None:
         ...
@@ -514,7 +504,6 @@ class BasicLexer(AbstractBasicLexer):
         terminals.sort(key=lambda x: (-x.priority, -x.pattern.max_width, -len(x.pattern.value), x.name))
         self.terminals = terminals
         self.g_regex_flags = conf.g_regex_flags
-        self.terminals_by_name = conf.terminals_by_name
 
         self._scanner: Optional[Scanner] = None
 
@@ -542,7 +531,7 @@ class BasicLexer(AbstractBasicLexer):
                     allowed = {"<END-OF-FILE>"}
                 raise UnexpectedCharacters(lex_state.text.text, line_ctr.char_pos, line_ctr.line, line_ctr.column,
                                            allowed=allowed, token_history=lex_state.last_token and [lex_state.last_token],
-                                           state=parser_state, terminals_by_name=self.terminals_by_name)
+                                           state=parser_state)
 
             value, type_ = res
 
@@ -727,7 +716,7 @@ class ContextualLexer(Lexer):
             try:
                 last_token = lexer_state.last_token  # Save last_token. Calling root_lexer.next_token will change this to the wrong token
                 token = self.root_lexer.next_token(lexer_state, parser_state)
-                raise UnexpectedToken(token, e.allowed, state=parser_state, token_history=[last_token], terminals_by_name=self.root_lexer.terminals_by_name)
+                raise UnexpectedToken(token, e.allowed, state=parser_state, token_history=[last_token])
             except UnexpectedCharacters:
                 raise e  # Raise the original UnexpectedCharacters. The root lexer raises it with the wrong expected set.
 

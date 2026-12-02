@@ -10,7 +10,7 @@ import pkgutil
 from ast import literal_eval
 from typing import List, Tuple, Union, Callable, Dict, Optional, Sequence, Set
 
-from .utils import bfs, logger, classify_bool, is_id_continue, is_id_start, small_factors, OrderedSet
+from .utils import bfs, logger, classify_bool, small_factors, OrderedSet
 from .lexer import Token, TerminalDef, PatternStr, PatternRE, Pattern, LexerThread
 
 from .parse_tree_builder import ParseTreeBuilder
@@ -29,45 +29,6 @@ IMPORT_PATHS = ['grammars']
 EXT = '.lark'
 
 _RE_FLAGS = 'imslux'
-
-_TERMINAL_NAMES = {
-    '.' : 'DOT',
-    ',' : 'COMMA',
-    ':' : 'COLON',
-    ';' : 'SEMICOLON',
-    '+' : 'PLUS',
-    '-' : 'MINUS',
-    '*' : 'STAR',
-    '/' : 'SLASH',
-    '\\' : 'BACKSLASH',
-    '|' : 'VBAR',
-    '?' : 'QMARK',
-    '!' : 'BANG',
-    '@' : 'AT',
-    '#' : 'HASH',
-    '$' : 'DOLLAR',
-    '%' : 'PERCENT',
-    '^' : 'CIRCUMFLEX',
-    '&' : 'AMPERSAND',
-    '_' : 'UNDERSCORE',
-    '<' : 'LESSTHAN',
-    '>' : 'MORETHAN',
-    '=' : 'EQUAL',
-    '"' : 'DBLQUOTE',
-    '\'' : 'QUOTE',
-    '`' : 'BACKQUOTE',
-    '~' : 'TILDE',
-    '(' : 'LPAR',
-    ')' : 'RPAR',
-    '{' : 'LBRACE',
-    '}' : 'RBRACE',
-    '[' : 'LSQB',
-    ']' : 'RSQB',
-    '\n' : 'NEWLINE',
-    '\r\n' : 'CRLF',
-    '\t' : 'TAB',
-    ' ' : 'SPACE',
-}
 
 # Grammar Parser
 TERMINALS = {
@@ -457,7 +418,6 @@ class PrepareAnonTerminals(Transformer_InPlace):
         return Terminal(self._terminal_name(p), text=p.value)
 
     def _terminal_name(self, p):
-        value = p.value
         if p in self.term_reverse and p.flags != self.term_reverse[p].pattern.flags:
             raise GrammarError(u'Conflicting flags for the same terminal: %s' % p)
 
@@ -468,17 +428,9 @@ class PrepareAnonTerminals(Transformer_InPlace):
                 # If already defined, use the user-defined terminal name
                 term_name = self.term_reverse[p].name
             except KeyError:
-                # Try to assign an indicative anon-terminal name
-                try:
-                    term_name = _TERMINAL_NAMES[value]
-                except KeyError:
-                    if value and is_id_continue(value) and is_id_start(value[0]) and value.upper() not in self.term_set:
-                        term_name = value.upper()
-
-                if term_name in self.term_set:
-                    term_name = None
-                # A literal without an obvious name is named as it is written, e.g. "=="
-                if term_name is None and p.raw is not None and p.raw not in self.term_set:
+                # A literal is named as it is written, e.g. "while" or "==".  The
+                # name of a terminal defined by the user never contains a quote.
+                if p.raw is not None and p.raw not in self.term_set:
                     term_name = p.raw
 
         elif isinstance(p, PatternRE):
@@ -495,7 +447,6 @@ class PrepareAnonTerminals(Transformer_InPlace):
             assert p not in self.term_reverse
             self.term_set.add(term_name)
             termdef = TerminalDef(term_name, p)
-            termdef.from_literal = True
             self.term_reverse[p] = termdef
             self.terminals.append(termdef)
 

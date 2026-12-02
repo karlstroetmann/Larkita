@@ -51,7 +51,6 @@ class UnexpectedInput(LarkitaError):
     column: int
     pos_in_stream = None
     state: Any
-    _terminals_by_name: Optional[Dict[str, Any]] = None
 
     def get_context(self, text: str, span: int=40) -> str:
         """Returns a pretty string pinpointing the error in the text,
@@ -120,9 +119,6 @@ class UnexpectedInput(LarkitaError):
 
     def _format_expected(self, expected):
         expected = sorted(expected)
-        if self._terminals_by_name:
-            d = self._terminals_by_name
-            expected = [d[t_name].user_repr() if t_name in d else t_name for t_name in expected]
         return "Expected one of: \n\t* %s\n" % '\n\t* '.join(expected)
 
 
@@ -133,15 +129,13 @@ class UnexpectedCharacters(LexError, UnexpectedInput):
 
     allowed: Set[str]
 
-    def __init__(self, seq, lex_pos, line, column, allowed=None, state=None, token_history=None,
-                 terminals_by_name=None):
+    def __init__(self, seq, lex_pos, line, column, allowed=None, state=None, token_history=None):
         super(UnexpectedCharacters, self).__init__()
 
         self.line = line
         self.column = column
         self.pos_in_stream = lex_pos
         self.state = state
-        self._terminals_by_name = terminals_by_name
 
         self.allowed = allowed
         self.token_history = token_history
@@ -174,7 +168,7 @@ class UnexpectedToken(ParseError, UnexpectedInput):
 
     expected: Set[str]
 
-    def __init__(self, token, expected, state=None, terminals_by_name=None, token_history=None):
+    def __init__(self, token, expected, state=None, token_history=None):
         super(UnexpectedToken, self).__init__()
 
         self.line = getattr(token, 'line', '?')
@@ -184,7 +178,6 @@ class UnexpectedToken(ParseError, UnexpectedInput):
 
         self.token = token
         self.expected = expected
-        self._terminals_by_name = terminals_by_name
         self.token_history = token_history
 
     def __str__(self):

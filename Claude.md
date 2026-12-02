@@ -402,6 +402,22 @@ Last updated on 2026-12-02.  The memory of earlier Claude Code sessions is only 
     course and the tutorial are unchanged, and the notebooks print the same results, except that `":="` moves
     within the lists of expected tokens and `"=="` within `parser.conflicts` (both are sorted by name).
     Released on 2026-12-02.
+20. Version 0.10.0 names every literal as it is written, at the author's request, since an "obvious name" is
+    a matter of taste:  The terminal of `"while"` is called `"while"` and the terminal of `"+"` is called `"+"`
+    (with the quotes), unless the grammar defines a terminal with this literal as its pattern (`PLUS: "+";`).
+    The table `_TERMINAL_NAMES` is gone, and a literal can no longer collide with a terminal of the user,
+    whose name never contains a quote.  As the name of a terminal is now the way it is written, the code
+    that translated names for the output file, the conflicts, and the error messages was removed
+    (`TerminalDef.user_repr`, `TerminalDef.from_literal`, `Conflict.terminal_repr`, the argument
+    `terminal_names` of the report, and `_terminals_by_name` of the exceptions).  Anonymous regular
+    expressions are still called `__ANON_n`.  Pytunia needs no change, since its scanner takes the names
+    from `parser.literals`.  The output files are unchanged; `t.type`, `Token.__repr__`, `parser.literals`,
+    and `UnexpectedToken.expected` show the new names.  As the lists of expected tokens and
+    `parser.conflicts` are sorted by name, the literals now come first in error messages, and the conflicts
+    of a state on `"*"` now precede those on `"+"`.  In the course, the text about anonymous terminals in
+    chapter 13 and in both compiler notebooks, the sentence about the keywords in these notebooks, and the
+    list of conflicts in chapter 11 were updated; `fl.sh` installs `larkita>=0.10`.
+    Released on 2026-12-02.
 
 ### Constraints
 

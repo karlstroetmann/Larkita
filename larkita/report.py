@@ -18,13 +18,9 @@ from .lr_analysis import LR1Analyzer, Conflict, Shift, Reduce, Error, END
 
 
 class _Formatter:
-    def __init__(self, analyzer: LR1Analyzer, terminal_names: Dict[str, str]) -> None:
+    def __init__(self, analyzer: LR1Analyzer) -> None:
         self.analyzer = analyzer
-        self.terminal_names = terminal_names
         self.rule_number = {id(rule): i for i, rule in enumerate(analyzer.rules)}
-
-    def symbol(self, name: str) -> str:
-        return self.terminal_names.get(name, name)
 
     @staticmethod
     def sort_key(row: List[str]):
@@ -32,17 +28,17 @@ class _Formatter:
         return (row[0] == END, row[0])
 
     def lookaheads(self, terminals: Iterable[str]) -> str:
-        names = sorted(self.symbol(t) for t in terminals if t != END)
+        names = sorted(t for t in terminals if t != END)
         if END in terminals:
             names.append(END)
         return ', '.join(names)
 
     def rule(self, rule: Rule) -> str:
-        rhs = ' '.join(self.symbol(sym.name) for sym in rule.expansion)
+        rhs = ' '.join(sym.name for sym in rule.expansion)
         return '%s → %s' % (rule.origin.name, rhs or 'ε')
 
     def item(self, rule: Rule, dot: int) -> str:
-        names = [self.symbol(sym.name) for sym in rule.expansion]
+        names = [sym.name for sym in rule.expansion]
         return '%s → %s' % (rule.origin.name, ' '.join(names[:dot] + ['•'] + names[dot:]))
 
     def number(self, rule: Rule) -> str:
@@ -54,9 +50,9 @@ class _Formatter:
             return ''
         if c.precedence[0] == '<':
             _, lower, higher = c.precedence
-            return ' (%s < %s)' % (self.symbol(lower), self.symbol(higher))
+            return ' (%s < %s)' % (lower, higher)
         assoc, terminal = c.precedence
-        return ' (%%%s %s)' % (assoc, self.symbol(terminal))
+        return ' (%%%s %s)' % (assoc, terminal)
 
     def conflict(self, c: Conflict, with_state: bool = True) -> str:
         options = []
@@ -71,7 +67,7 @@ class _Formatter:
             if chosen_action is Reduce and len(c.rules) > 1:
                 status += ': reduce using rule %s' % self.number(arg)
         where = 'State %d, ' % c.state if with_state else ''
-        lines = ['%s%s conflict on %s, %s' % (where, c.kind, self.symbol(c.terminal), status)]
+        lines = ['%s%s conflict on %s, %s' % (where, c.kind, c.terminal, status)]
         lines += ['    - ' + option for option in options]
         return '\n'.join(lines)
 
@@ -79,10 +75,10 @@ class _Formatter:
         "Describes what a state does for the symbol ``name``, e.g. 'reduces using rule (3) a → b'"
         if action is None:
             assert other is not None
-            return 'does not accept %s (collides with %s)' % (self.symbol(name), self.symbol(other))
+            return 'does not accept %s (collides with %s)' % (name, other)
         kind, arg = action
         if kind is Error:
-            return 'rejects %s (%%nonassoc)' % self.symbol(name)
+            return 'rejects %s (%%nonassoc)' % name
         if kind is not Shift:
             return 'reduces using rule %s %s' % (self.number(arg), self.rule(arg))
         if name in self.analyzer.rules_by_origin:
@@ -94,14 +90,14 @@ class _Formatter:
         a = self.analyzer
         levels: Dict[int, Tuple[str, List[str]]] = {}
         for name, (level, assoc) in a.precedence.items():
-            levels.setdefault(level, (assoc, []))[1].append(self.symbol(name))
+            levels.setdefault(level, (assoc, []))[1].append(name)
         out = ['The precedence increases from top to bottom.', '']
         out += _table([['%' + assoc, ' '.join(names)] for _, (assoc, names) in sorted(levels.items())], '  ')
         rows = []
         for rule in a.rules[1:]:
             symbol = a.rule_precedence(rule)
             if symbol is not None:
-                rows.append([self.number(rule), self.rule(rule), self.symbol(symbol)])
+                rows.append([self.number(rule), self.rule(rule), symbol])
         out += ['', 'A rule has the precedence of the symbol after %prec or, without %prec, of its',
                 'last terminal.  These rules have a precedence:' if rows else 'No rule has a precedence.', '']
         return out + _table(rows, '  ')
@@ -127,7 +123,7 @@ class _Formatter:
         for s, t, differences in causes:
             out += ['', 'States %d and %d' % (s, t)]
             for name, action_s, action_t, other in differences:
-                out += ['    on %s:' % self.symbol(name),
+                out += ['    on %s:' % name,
                         '        state %d %s' % (s, self.action(name, action_s, other)),
                         '        state %d %s' % (t, self.action(name, action_t, other))]
         if consequences:
@@ -155,8 +151,8 @@ def _table(rows: List[List[str]], indent: str) -> List[str]:
     return lines
 
 
-def format_report(analyzer: LR1Analyzer, terminal_names: Dict[str, str], source: str) -> str:
-    f = _Formatter(analyzer, terminal_names)
+def format_report(analyzer: LR1Analyzer, source: str) -> str:
+    f = _Formatter(analyzer)
     aux_names = {rule.origin.name for rule in analyzer.rules[1:] if rule.ast is None}
     errors = [c for c in analyzer.conflicts if not c.resolved]
 
@@ -194,7 +190,7 @@ def format_report(analyzer: LR1Analyzer, terminal_names: Dict[str, str], source:
 
     out += ['', '', 'Conflicts', '=========', '']
     # The conflicts of a state are sorted like its actions
-    sorted_conflicts = sorted(analyzer.conflicts, key=lambda c: (c.state, f.sort_key([f.symbol(c.terminal)])))
+    sorted_conflicts = sorted(analyzer.conflicts, key=lambda c: (c.state, f.sort_key([c.terminal])))
     if sorted_conflicts:
         for c in sorted_conflicts:
             out += [f.conflict(c), '']
@@ -226,11 +222,11 @@ def format_report(analyzer: LR1Analyzer, terminal_names: Dict[str, str], source:
                 if name in analyzer.rules_by_origin:
                     gotos.append([name, 'go to state %d' % arg])
                 else:
-                    shifts.append([f.symbol(name), 'shift and go to state %d' % arg])
+                    shifts.append([name, 'shift and go to state %d' % arg])
             elif action is Error:
-                reduces.append([f.symbol(name), 'error (nonassociative)'])
+                reduces.append([name, 'error (nonassociative)'])
             else:
-                reduces.append([f.symbol(name), 'reduce using rule %s %s' % (f.number(arg), f.rule(arg))])
+                reduces.append([name, 'reduce using rule %s %s' % (f.number(arg), f.rule(arg))])
         if state.index == analyzer.end_state:
             reduces.append([END, 'accept'])
         rows = sorted(shifts, key=f.sort_key) + sorted(reduces, key=f.sort_key)
@@ -247,6 +243,6 @@ def format_report(analyzer: LR1Analyzer, terminal_names: Dict[str, str], source:
     return '\n'.join(out) + '\n'
 
 
-def write_report(path: str, analyzer: LR1Analyzer, terminal_names: Dict[str, str], source: str) -> None:
+def write_report(path: str, analyzer: LR1Analyzer, source: str) -> None:
     with open(path, 'w', encoding='utf8') as f:
-        f.write(format_report(analyzer, terminal_names, source))
+        f.write(format_report(analyzer, source))
