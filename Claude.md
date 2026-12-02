@@ -401,7 +401,7 @@ Last updated on 2026-12-02.  The memory of earlier Claude Code sessions is only 
     terminals with `ParseTable.nonterminals` instead of `str.isupper`.  The output files of all grammars of the
     course and the tutorial are unchanged, and the notebooks print the same results, except that `":="` moves
     within the lists of expected tokens and `"=="` within `parser.conflicts` (both are sorted by name).
-    Not released yet.
+    Released on 2026-12-02.
 
 ### Constraints
 
