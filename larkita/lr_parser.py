@@ -47,7 +47,8 @@ class ParserState:
             except KeyError:
                 action = Error
             if action is Error:     # the entry is missing, or it stems from %nonassoc
-                expected = {s for s, (a, _) in states[state].items() if s.isupper() and a is not Error}
+                nonterminals = self.parse_table.nonterminals
+                expected = {s for s, (a, _) in states[state].items() if s not in nonterminals and a is not Error}
                 if state == end_state and not is_end:
                     expected.add(END)
                 raise UnexpectedToken(token, expected, state=self)

@@ -259,6 +259,19 @@ class TestClarifications(LarkitaTestCase):
                          [('IF', 'if'), ('NUMBER', '1'), ('THEN', 'then'), ('IDENTIFIER', 'x')])
         self.assertEqual((tokens[2].line, tokens[2].column), (2, 1))
 
+    def test_literals_are_named_as_they_are_written(self):
+        # A literal without an obvious name, like "==", is named as it is written, i.e. with its quotes
+        g = 'cmp: NUMBER ("==" | "=" | "<=") NUMBER;'
+        parser = self.make(g)
+        self.assertEqual([(t.type, t.value) for t in parser.lex('1 == 2 <= 3 = 4')],
+                         [('NUMBER', '1'), ('"=="', '=='), ('NUMBER', '2'), ('"<="', '<='),
+                          ('NUMBER', '3'), ('EQUAL', '='), ('NUMBER', '4')])
+        self.assertEqual(parser.parse('1 <= 2'), ('<=', ('NUMBER', '1'), ('NUMBER', '2')))
+        with self.assertRaises(UnexpectedToken) as cm:
+            parser.parse('1 2')
+        self.assertEqual(cm.exception.expected, {'"=="', 'EQUAL', '"<="'})
+        self.assertIn('"=="', str(cm.exception))
+
     def test_long_lists(self):
         g = 'a: b ("," b)*;\nb: NUMBER;'
         tree = self.parse(g, ', '.join(['1'] * 20000))
@@ -731,7 +744,9 @@ class TestOtherScanners(LarkitaTestCase):
         parser = self.make(g)
         self.assertEqual(parser.literals['while'], 'WHILE')
         self.assertEqual(parser.literals[';'], 'SEMICOLON')
-        self.assertTrue(parser.literals[':='].startswith('__ANON_'))
+        self.assertEqual(parser.literals[':='], '":="')
+        # the name PLUS is taken, so "+" is named as it is written
+        self.assertEqual(parser.literals['+'], '"+"')
         # literals that become children are included, named terminals are not
         self.assertEqual(sorted(parser.literals), ['+', '-', ':=', ';', 'do', 'while'])
 

@@ -256,7 +256,7 @@ The following points make the rules above precise.
 
 ## Handoff: state of the work and how to continue
 
-Last updated on 2026-11-27.  The memory of earlier Claude Code sessions is only stored on the home computer
+Last updated on 2026-12-02.  The memory of earlier Claude Code sessions is only stored on the home computer
 (under the old directory name `simple-lark`), so this section is the reference.
 
 ### Repositories
@@ -392,6 +392,16 @@ Last updated on 2026-11-27.  The memory of earlier Claude Code sessions is only 
     * The tutorial has a new subsection 3.4 "Using another scanner" with `examples/scanner.py`.
       The README has a subsection with the same name.
     Released on 2026-11-27.
+19. Version 0.9.0 names a literal without an obvious name as it is written, at the author's request:  The
+    terminal of `"=="` is called `"=="` (with the quotes) instead of `__ANON_0`, so `t.type` and
+    `Token.__repr__` show it.  Literals with a name from `_TERMINAL_NAMES` (`PLUS`) or that are identifiers
+    (`WHILE`) keep their names; if such a name is taken, the literal is now named as written, too.  Anonymous
+    regular expressions are still called `__ANON_n`.  As these names are no identifiers, the scanner names the
+    groups of its regular expressions `__T0`, `__T1`, ... (`Scanner._names`), and the parser finds the expected
+    terminals with `ParseTable.nonterminals` instead of `str.isupper`.  The output files of all grammars of the
+    course and the tutorial are unchanged, and the notebooks print the same results, except that `":="` moves
+    within the lists of expected tokens and `"=="` within `parser.conflicts` (both are sorted by name).
+    Not released yet.
 
 ### Constraints
 
@@ -408,7 +418,7 @@ Last updated on 2026-11-27.  The memory of earlier Claude Code sessions is only 
 
 ### How to check the work
 
-* Larkita: `python3 -m tests` (99 tests; the 3 tests of the lexers are skipped without Pygments) and
+* Larkita: `python3 -m tests` (100 tests; the 3 tests of the lexers are skipped without Pygments) and
   `mypy larkita`, which needs the stubs `types-Pygments`.
 * Tutorial: `cd tutorial && make`.  The build must have no errors and no overfull boxes.  The only
   accepted warnings are the two hyperref warnings "Token not allowed in a PDF string", which come from

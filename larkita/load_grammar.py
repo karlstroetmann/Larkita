@@ -477,6 +477,9 @@ class PrepareAnonTerminals(Transformer_InPlace):
 
                 if term_name in self.term_set:
                     term_name = None
+                # A literal without an obvious name is named as it is written, e.g. "=="
+                if term_name is None and p.raw is not None and p.raw not in self.term_set:
+                    term_name = p.raw
 
         elif isinstance(p, PatternRE):
             if p in self.term_reverse:  # Kind of a weird placement.name

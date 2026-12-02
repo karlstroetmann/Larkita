@@ -290,8 +290,8 @@ The method \texttt{lex} returns an iterator over the tokens.  Every token has a 
 column.  The program prints them in the form \texttt{line:column}:
 \resultfile{lex}
 \Larkita\ invents names for the terminals that are given as literals, e.g.~\texttt{STAR} for \verb|"*"|.  If a
-literal has no obvious name, it is called «\verb|__ANON_0|», «\verb|__ANON_1|», etc.  The output file and the
-error messages show literals in quotes instead.
+literal has no obvious name, like \verb|":="|, the literal itself, including its quotes, is the name of its
+terminal.  The output file and the error messages show all literals in quotes.
 
 Keywords are handled automatically:  If a literal like \verb|"while"| can also be matched by the terminal of
 the identifiers, the string «\texttt{while}» is recognized as the keyword, but «\texttt{whiles}» or
@@ -316,7 +316,7 @@ them.  The program \texttt{scanner.py} in Figure \ref{fig:scanner.py} contains a
       \verb|Token(type, value, line=..., column=...)|
       \\[0.2cm]
       where \texttt{type} is the name of a terminal.  The attribute \texttt{literals} of the parser maps every literal of the grammar to the name of its terminal,
-      e.g.~\verb|":="| to «\verb|__ANON_0|» and \verb|"*"| to \texttt{STAR}.  A character that is not a
+      e.g.~\verb|":="| to «\verb|":="|» and \verb|"*"| to \texttt{STAR}.  A character that is not a
       literal keeps itself as its type, so the parser reports it as an unexpected token.
 \item The value of a token can be any object, and the abstract syntax tree contains it unchanged.  This
       scanner converts numbers into integers.
@@ -912,6 +912,8 @@ Readers who know \Lark\ should note the following differences:
       modifiers «\verb|?rule|» and «\verb|!rule|» are not supported, and rules and terminals whose names start
       with an underscore are neither inlined nor filtered.
 \item Aliases and «\verb|%ignore|» after an alternative and «\verb|%ignore:|» control the heads of the tuples.
+\item A literal without an obvious name, e.g.~\verb|":="|, is the name of its terminal.  \Lark\ calls such a
+      terminal «\verb|__ANON_0|», «\verb|__ANON_1|», etc.
 \item Grammar templates, post-lexers like the \texttt{Indenter}, lexer callbacks, the interactive parser,
       and caching are not supported.  Instead of a post-lexer, a scanner of our own can be used (see
       Section \ref{sec:other-scanner}).

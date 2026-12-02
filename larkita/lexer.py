@@ -308,7 +308,9 @@ class Scanner:
 
         self.allowed_types = {t.name for t in self.terminals}
 
-        self._mres = self._build_mres(terminals, len(terminals))
+        # The groups are named __T0, __T1, ..., as the name of a terminal need not be an identifier, e.g. "==".
+        self._names = {'__T%d' % i: t.name for i, t in enumerate(terminals)}
+        self._mres = self._build_mres(list(enumerate(terminals)), len(terminals))
 
     def _build_mres(self, terminals, max_size):
         # Python sets an unreasonable group limit (currently 100) in its re module
@@ -316,7 +318,7 @@ class Scanner:
         # This function recursively tries less and less groups until it's successful.
         mres = []
         while terminals:
-            pattern = u'|'.join(u'(?P<%s>%s)' % (t.name, t.pattern.to_regexp()) for t in terminals[:max_size])
+            pattern = u'|'.join(u'(?P<__T%d>%s)' % (i, t.pattern.to_regexp()) for i, t in terminals[:max_size])
             try:
                 mre = self.re_.compile(pattern, self.g_regex_flags)
             except AssertionError:  # Yes, this is what Python provides us.. :/
@@ -330,14 +332,14 @@ class Scanner:
         for mre in self._mres:
             m = mre.match(text.text, pos, text.end)
             if m:
-                return m.group(0), m.lastgroup
+                return m.group(0), self._names[m.lastgroup]
 
 
     def fullmatch(self, text: str) -> Optional[str]:
         for mre in self._mres:
             m = mre.fullmatch(text)
             if m:
-                return m.lastgroup
+                return self._names[m.lastgroup]
         return None
 
 def _regexp_has_newline(r: str):

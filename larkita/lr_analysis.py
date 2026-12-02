@@ -43,11 +43,14 @@ class ParseTable:
     is a nonterminal, the entry ``(Shift, t)`` is the goto of state ``s`` for ``X``.  The entry
     ``(Error, None)`` stems from %nonassoc: the token is a syntax error, although the contextual
     lexer accepts it.  The parser accepts when it reaches ``end_state`` while the lookahead is ``$END``.
+    ``nonterminals`` is the set of the names of the nonterminals.
     """
-    def __init__(self, states: List[Dict[str, Tuple]], start_state: int, end_state: int) -> None:
+    def __init__(self, states: List[Dict[str, Tuple]], start_state: int, end_state: int,
+                 nonterminals: FrozenSet[str]) -> None:
         self.states = states
         self.start_state = start_state
         self.end_state = end_state
+        self.nonterminals = nonterminals
 
 
 Item = Tuple[int, int]   # (index of the rule, position of the dot)
@@ -202,7 +205,8 @@ class LR1Analyzer:
         self.kept_apart: List[Tuple[int, int, List[Difference]]] = []
         if merge_states:
             self._merge_states()
-        self.parse_table = ParseTable([state.actions for state in self.states], 0, self.end_state)
+        self.parse_table = ParseTable([state.actions for state in self.states], 0, self.end_state,
+                                      frozenset(self.rules_by_origin))
 
     def _first_of_sequence(self, symbols: Sequence[Symbol]) -> Tuple[Set[str], bool]:
         result: Set[str] = set()
